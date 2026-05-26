@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Assistant Excel — Stage TSM</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f4f0;color:#1a1a1a;min-height:100vh}
+.container{max-width:780px;margin:0 auto;padding:2rem 1.25rem 4rem}
+header{margin-bottom:2rem}
+header h1{font-size:22px;font-weight:600;color:#1a1a1a;margin-bottom:4px}
+header p{font-size:14px;color:#666}
+.search-wrap{position:relative;margin-bottom:1.25rem}
+.search-wrap svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#999;pointer-events:none}
+#q{width:100%;padding:13px 16px 13px 44px;font-size:15px;border:1px solid #ddd;border-radius:12px;background:#fff;color:#1a1a1a;outline:none;transition:border-color .15s;-webkit-appearance:none}
+#q:focus{border-color:#888}
+#q::placeholder{color:#aaa}
+.cats{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:1.5rem}
+.cat{padding:6px 13px;border:1px solid #ddd;border-radius:20px;font-size:12px;cursor:pointer;background:#fff;color:#666;transition:all .15s;user-select:none}
+.cat.active{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.results{display:flex;flex-direction:column;gap:12px}
+.card{background:#fff;border:1px solid #e8e8e8;border-radius:12px;overflow:hidden}
+.card-header{padding:14px 16px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.card-title{font-size:15px;font-weight:600;color:#1a1a1a}
+.badge{font-size:11px;padding:3px 9px;border-radius:10px;white-space:nowrap;flex-shrink:0;font-weight:500}
+.badge-teal{background:#e1f5ee;color:#085041}
+.badge-blue{background:#e6f1fb;color:#0c447c}
+.badge-amber{background:#faeeda;color:#633806}
+.badge-purple{background:#eeedfe;color:#3c3489}
+.badge-coral{background:#faece7;color:#712b13}
+.badge-pink{background:#fbeaf0;color:#72243e}
+.card-desc{padding:7px 16px;font-size:13px;color:#555;line-height:1.55}
+.formule-block{margin:10px 16px;background:#f5f4f0;border-radius:8px;padding:10px 12px}
+.formule-label{font-size:10px;color:#999;margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em}
+.formule-code{font-family:'Courier New',Courier,monospace;font-size:13px;color:#1a1a1a;word-break:break-all;line-height:1.5}
+.toggle-btn{width:100%;padding:10px 16px;font-size:13px;color:#555;cursor:pointer;border:none;border-top:1px solid #f0f0f0;background:#fff;text-align:left;display:flex;align-items:center;gap:7px;margin-top:10px;transition:background .1s}
+.toggle-btn:hover{background:#fafafa}
+.toggle-btn svg{flex-shrink:0;transition:transform .2s}
+.toggle-btn.open svg{transform:rotate(180deg)}
+.steps{display:none;padding:12px 16px 14px;border-top:1px solid #f0f0f0;background:#fafafa}
+.step{display:flex;gap:9px;margin-bottom:8px;align-items:flex-start}
+.step:last-child{margin-bottom:0}
+.step-num{min-width:22px;height:22px;border-radius:50%;background:#e8e8e8;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;color:#555;flex-shrink:0;margin-top:1px}
+.step-txt{font-size:13px;color:#333;line-height:1.55}
+.step-txt code{font-family:'Courier New',Courier,monospace;font-size:12px;background:#ebebeb;padding:1px 5px;border-radius:4px;color:#1a1a1a}
+.empty{text-align:center;padding:3rem;color:#aaa;font-size:14px}
+.empty svg{display:block;margin:0 auto 10px}
+.score-star{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ccc;margin-left:8px;vertical-align:middle}
+.score-star.on{background:#1a1a1a}
+@media(max-width:500px){
+  header h1{font-size:19px}
+  .card-title{font-size:14px}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Assistant Excel — Stage TSM</h1>
+    <p>Décris ce que tu veux faire, les formules et étapes apparaissent automatiquement. Fonctionne sans connexion.</p>
+  </header>
+
+  <div class="search-wrap">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" id="q" placeholder="Ex : trier par salaire, chercher un client, compter les doublons..." autocomplete="off" autofocus/>
+  </div>
+
+  <div class="cats" id="cats">
+    <span class="cat active" data-cat="all">Tout</span>
+    <span class="cat" data-cat="nettoyage">Nettoyage</span>
+    <span class="cat" data-cat="tri">Tri &amp; Filtre</span>
+    <span class="cat" data-cat="recherche">Recherche</span>
+    <span class="cat" data-cat="calcul">Calcul</span>
+    <span class="cat" data-cat="texte">Texte &amp; Dates</span>
+    <span class="cat" data-cat="tcd">TCD &amp; Graphiques</span>
+    <span class="cat" data-cat="conditionnel">Conditionnel</span>
+  </div>
+
+  <div class="results" id="results"></div>
+</div>
+
+<script>
+const DATA=[{cat:"nettoyage",badge:"Nettoyage",badgeColor:"teal",title:"Supprimer les espaces en trop",desc:"Nettoyer les prénoms/noms avec des espaces parasites avant, après ou en double.",formules:["=SUPPRESPACE(A2)","=NOMPROPRE(SUPPRESPACE(A2))","=MAJUSCULE(SUPPRESPACE(A2))"],tags:["espace","trim","prénom","nom","nettoyer","uniformiser","casse","parasites"],steps:["Insérer une colonne vide à droite de la colonne à nettoyer.","Taper la formule <code>=NOMPROPRE(SUPPRESPACE(A2))</code> pour un prénom, <code>=MAJUSCULE(SUPPRESPACE(A2))</code> pour un nom.","Étirer la formule vers le bas sur toutes les lignes.","Copier la nouvelle colonne → Coller en valeurs uniquement (Ctrl+Maj+V ou clic droit > Collage spécial > Valeurs).","Supprimer l'ancienne colonne."]},{cat:"nettoyage",badge:"Nettoyage",badgeColor:"teal",title:"Supprimer les doublons",desc:"Identifier et supprimer les lignes dupliquées dans une base de données.",formules:["Données → Supprimer les doublons","Accueil → Mise en forme conditionnelle → Valeurs en double (pour visualiser d'abord)"],tags:["doublon","duplicate","répété","redondant","client","liste","nettoyer"],steps:["Cliquer dans le tableau.","Accueil → Mise en forme conditionnelle → Valeurs en double pour les repérer visuellement.","Puis menu Données → Outils de données → Supprimer les doublons.","Cocher uniquement la ou les colonnes de référence (ex : Nom complet).","Valider — Excel indique combien de lignes ont été supprimées."]},{cat:"nettoyage",badge:"Nettoyage",badgeColor:"teal",title:"Concaténer deux cellules (nom complet)",desc:"Assembler prénom et nom (ou toute autre info) en une seule cellule.",formules:["=[@Prénom] & \" \" & [@Nom]","=A2 & \" \" & B2"],tags:["concaténer","assembler","nom complet","prénom","coller","fusionner","texte","combiner"],steps:["Créer une nouvelle colonne nommée <code>Nom_Complet</code>.","Taper la formule <code>=[@Prénom] & \" \" & [@Nom]</code> dans la première cellule.","Dans un tableau structuré, Excel applique automatiquement la formule à toute la colonne."]},{cat:"nettoyage",badge:"Nettoyage",badgeColor:"teal",title:"Créer un tableau structuré",desc:"Transformer une plage de données brutes en tableau Excel intelligent avec filtres automatiques.",formules:["Ctrl + L  ou  Ctrl + T","Insertion → Tableau"],tags:["tableau","structuré","tableau excel","créer tableau","formater","format tableau","ctrl l"],steps:["Cliquer n'importe où dans les données.","Appuyer sur <code>Ctrl + L</code> (ou Ctrl+T).","Vérifier que la plage est correcte et cocher 'Mon tableau comporte des en-têtes'.","Valider. Donner un nom au tableau dans l'onglet 'Création' (à gauche du ruban)."]},{cat:"nettoyage",badge:"Nettoyage",badgeColor:"teal",title:"Remplissage instantané (Flash Fill)",desc:"Excel devine automatiquement comment compléter une colonne à partir d'un exemple.",formules:["Ctrl + E","Données → Remplissage instantané"],tags:["flash fill","remplissage instantané","extraire","exemple","automatique","séparer","prénom nom","reformater"],steps:["Créer une colonne vide à côté.","Taper manuellement le premier résultat attendu (ex : si tu veux juste le prénom, taper le prénom de la 1re ligne).","Appuyer sur <code>Ctrl + E</code>.","Excel propose de compléter toutes les lignes selon le même schéma — valider."]},{cat:"nettoyage",badge:"Nettoyage",badgeColor:"teal",title:"UNIQUE — liste des valeurs sans doublon",desc:"Extraire la liste des valeurs distinctes d'une colonne (ex : liste des régions sans doublon).",formules:["=UNIQUE(Tab[Région])","=NBVAL(UNIQUE(Tab[Région]))   → compte le nombre de valeurs uniques"],tags:["unique","distinct","liste unique","valeurs uniques","région","catégorie","compter","dédoublonner"],steps:["Sélectionner une cellule vide en dehors du tableau.","Taper <code>=UNIQUE(Tab[NomColonne])</code>.","La liste des valeurs uniques s'affiche automatiquement dans plusieurs cellules.","Pour compter : entourer avec <code>=NBVAL(UNIQUE(...))</code>."]},{cat:"tri",badge:"Tri & Filtre",badgeColor:"blue",title:"Trier des données",desc:"Trier un tableau par une ou plusieurs colonnes (alphabétique, montant, date...).",formules:["Menu Données → Trier","Tri multi-niveaux : Données → Trier → Ajouter un niveau"],tags:["trier","tri","ordre","alphabétique","croissant","décroissant","montant","date","classer","région","salaire","colonne"],steps:["Cliquer dans le tableau.","Aller dans Données → Trier (préférable au clic direct sur l'en-tête).","Choisir la colonne principale de tri (ex : Région).","Cliquer 'Ajouter un niveau' pour un second critère (ex : Montant décroissant).","Valider."]},{cat:"tri",badge:"Tri & Filtre",badgeColor:"blue",title:"Filtrer des données",desc:"Afficher uniquement les lignes qui correspondent à un critère précis.",formules:["Données → Filtrer (activer les flèches de filtre)","Filtre personnalisé : supérieur à, contient, commence par..."],tags:["filtrer","filtre","afficher","masquer","critère","condition","mois","région","produit","catégorie","mode paiement","iphone"],steps:["S'assurer que les filtres sont activés (Données → Filtrer).","Cliquer sur la flèche de la colonne à filtrer.","Cocher les valeurs souhaitées, ou choisir 'Filtres numériques' / 'Filtres de texte' pour des conditions.","Pour filtrer sur une date : Filtres de dates → Mois de...","Pour combiner plusieurs filtres : filtrer colonne par colonne, ils s'accumulent."]},{cat:"tri",badge:"Tri & Filtre",badgeColor:"blue",title:"Ajouter des segments (Slicers)",desc:"Créer des boutons visuels cliquables pour filtrer un tableau ou TCD sans menus déroulants.",formules:["Cliquer dans le tableau → Insertion → Segment"],tags:["segment","slicer","bouton","filtrer visuellement","tableau de bord","catégorie","mois","reporting","filtre visuel"],steps:["Cliquer dans le tableau ou TCD.","Aller dans Insertion → Segment.","Cocher la ou les colonnes à utiliser comme filtres.","Des boutons cliquables apparaissent — cliquer pour filtrer, Ctrl+clic pour sélection multiple.","Pour relier un segment à plusieurs TCD : clic droit sur le segment → Connexions de rapport."]},{cat:"tri",badge:"Tri & Filtre",badgeColor:"blue",title:"AGREGAT — calcul sur données filtrées uniquement",desc:"Calculer une somme, moyenne ou max uniquement sur les lignes visibles après filtrage (contrairement à SOMME qui compte tout).",formules:["=AGREGAT(9;5;Tab[Montant])   → Somme visible","=AGREGAT(1;5;Tab[Montant])   → Moyenne visible","=AGREGAT(4;5;Tab[Montant])   → Max visible"],tags:["agrégat","agregat","somme filtrée","somme visible","moyenne filtrée","calcul filtre","résultat filtre","total filtré"],steps:["Sélectionner une cellule hors du tableau.","Taper <code>=AGREGAT(</code> — 1er argument = numéro de fonction : 1=MOYENNE, 9=SOMME, 4=MAX, 5=MIN.","2e argument : 5 (ignorer les lignes masquées/filtrées).","3e argument : la plage <code>Tab[NomColonne]</code>.","Valider — le résultat s'adapte automatiquement quand tu filtres."]},{cat:"recherche",badge:"Recherche",badgeColor:"purple",title:"RECHERCHEX — rechercher une valeur (méthode moderne)",desc:"La méthode moderne pour chercher une info à partir d'un identifiant (matricule, nom, code...).",formules:["=RECHERCHEX(valeur_cherchée; colonne_où_chercher; colonne_à_retourner; \"Introuvable\")","=RECHERCHEX(A2; Tab[Matricule]; Tab[Nom]; \"Introuvable\")"],tags:["recherchex","xlookup","recherche","trouver","matricule","identifiant","fiche","salarié","client","croiser","chercher"],steps:["Sélectionner la cellule où afficher le résultat.","Taper <code>=RECHERCHEX(</code>.","Argument 1 : la valeur à chercher (ex : cellule contenant le matricule).","Argument 2 : la colonne dans laquelle chercher (ex : <code>Tab[Matricule]</code>).","Argument 3 : la colonne à retourner (ex : <code>Tab[Nom]</code>).","Argument 4 (optionnel) : texte si non trouvé, ex : <code>\"Introuvable\"</code>.","Valider."]},{cat:"recherche",badge:"Recherche",badgeColor:"purple",title:"RECHERCHEV — recherche par numéro de colonne (ancienne méthode)",desc:"Chercher une valeur et retourner le contenu d'une colonne à droite. Attention : sensible à l'ajout de colonnes.",formules:["=RECHERCHEV(valeur; tableau; num_colonne; FAUX)","=RECHERCHEV(A2; Tab_Salaries; 3; FAUX)   → retourne la 3e colonne"],tags:["recherchev","vlookup","recherche","colonne","ancienne","matricule","trouver"],steps:["Taper <code>=RECHERCHEV(</code>.","Argument 1 : valeur à chercher.","Argument 2 : plage ou tableau (doit commencer par la colonne de recherche).","Argument 3 : numéro de la colonne à retourner (compter depuis la 1re colonne du tableau).","Argument 4 : mettre <code>FAUX</code> pour une correspondance exacte.","Préférer RECHERCHEX qui est plus fiable et flexible."]},{cat:"recherche",badge:"Recherche",badgeColor:"purple",title:"SOMME.SI — additionner selon un critère",desc:"Additionner les montants d'une colonne uniquement si une condition est remplie dans une autre colonne.",formules:["=SOMME.SI(plage_critère; critère; plage_somme)","=SOMME.SI(Tab[Région]; \"Occitanie\"; Tab[CA])"],tags:["somme.si","sumif","condition","critère","région","catégorie","total conditionnel","montant","chiffre affaires","département","filtre calcul"],steps:["Sélectionner une cellule vide.","Taper <code>=SOMME.SI(</code>.","Argument 1 : la colonne à tester (ex : <code>Tab[Région]</code>).","Argument 2 : le critère entre guillemets (ex : <code>\"Occitanie\"</code>) ou une référence de cellule.","Argument 3 : la colonne à additionner (ex : <code>Tab[CA]</code>).","Valider."]},{cat:"calcul",badge:"Calcul",badgeColor:"amber",title:"GROUPER.PAR — résumé par catégorie",desc:"Calculer une somme, moyenne ou max en regroupant par une colonne — équivalent formule d'un TCD.",formules:["=GROUPER.PAR(colonne_groupe; colonne_valeur; SOMME)","=GROUPER.PAR(Tab[Région]; Tab[CA]; SOMME)","=GROUPER.PAR(Tab[Métier]; Tab[Salaire]; MOYENNE)"],tags:["grouper.par","groupby","résumé","synthèse","groupe","région","département","métier","salaire","catégorie","canal","total par","grouper"],steps:["Sélectionner une cellule vide en dehors du tableau.","Taper <code>=GROUPER.PAR(</code>.","Argument 1 : colonne de regroupement (ex : <code>Tab[Région]</code>).","Argument 2 : colonne à calculer (ex : <code>Tab[CA]</code>).","Argument 3 : la fonction : <code>SOMME</code>, <code>MOYENNE</code>, <code>MAX</code>, <code>MIN</code>, <code>NB</code>.","Valider — les résultats s'affichent dans plusieurs cellules automatiquement."]},{cat:"calcul",badge:"Calcul",badgeColor:"amber",title:"NB.SI — compter les cellules selon un critère",desc:"Compter combien de lignes vérifient une condition (ex : combien de salariés de plus de 55 ans, combien de femmes...).",formules:["=NB.SI(plage; critère)","=NB.SI(Tab[Age]; \">55\")","=NB.SI(Tab[Sexe]; \"F\")"],tags:["nb.si","countif","compter","nombre","combien","critère","condition","âge","sexe","région","catégorie","effectif"],steps:["Sélectionner une cellule vide.","Taper <code>=NB.SI(</code>.","Argument 1 : la colonne à analyser (ex : <code>Tab[Age]</code>).","Argument 2 : le critère entre guillemets (ex : <code>\">55\"</code>, <code>\"F\"</code>, <code>\"Toulouse\"</code>).","Valider."]},{cat:"calcul",badge:"Calcul",badgeColor:"amber",title:"DATEDIF — calculer un âge ou une ancienneté",desc:"Calculer le nombre d'années, mois ou jours entre deux dates. Idéal pour l'âge et l'ancienneté.",formules:["=DATEDIF(date_début; AUJOURDHUI(); \"Y\")   → années complètes","=DATEDIF([@DateNaissance]; AUJOURDHUI(); \"Y\")","=DATEDIF([@DateEmbauche]; AUJOURDHUI(); \"Y\")"],tags:["datedif","âge","ancienneté","date","années","calcul date","naissance","embauche","durée","ans"],steps:["Créer une colonne <code>Âge</code> ou <code>Ancienneté</code>.","Taper <code>=DATEDIF([@DateNaissance];AUJOURDHUI();\"Y\")</code> pour l'âge.","Utiliser <code>[@DateEmbauche]</code> à la place pour l'ancienneté.","\"Y\" = années complètes, \"M\" = mois, \"D\" = jours.","La formule se met à jour automatiquement chaque jour."]},{cat:"calcul",badge:"Calcul",badgeColor:"amber",title:"MAX / MIN — valeur la plus haute ou la plus basse",desc:"Trouver la valeur maximale ou minimale dans une plage (salaire le plus haut, date la plus récente...).",formules:["=MAX(Tab[Salaire])","=MIN(Tab[Salaire])","=MAX(Tab[Date])   → date la plus récente"],tags:["max","min","maximum","minimum","plus grand","plus petit","valeur haute","valeur basse","salaire","montant","date"],steps:["Sélectionner une cellule vide.","Taper <code>=MAX(</code> ou <code>=MIN(</code>.","Sélectionner la colonne concernée, ex : <code>Tab[Salaire]</code>.","Fermer la parenthèse et valider."]},{cat:"texte",badge:"Texte & Dates",badgeColor:"coral",title:"TEXTE — formater une date ou un nombre",desc:"Convertir une date en mois ou jour lisible, ou afficher un nombre dans un format précis.",formules:["=TEXTE([@Date]; \"mmmm\")   → mois en lettres (janvier, février...)", "=TEXTE([@Date]; \"jjjj\")   → jour de la semaine (lundi, mardi...)", "=TEXTE([@Date]; \"jj/mm/aaaa\")   → formate la date"],tags:["texte","text","date","mois","jour","format","convertir","afficher","mois lettres","semaine","formater date"],steps:["Créer une nouvelle colonne (ex : <code>Mois_Vente</code>).","Taper <code>=TEXTE([@Date];\"mmmm\")</code> pour le mois en toutes lettres.","Pour le jour de la semaine : <code>=TEXTE([@Date];\"jjjj\")</code>.","Pour formater la date : <code>=TEXTE([@Date];\"jj/mm/aaaa\")</code>."]},{cat:"texte",badge:"Texte & Dates",badgeColor:"coral",title:"MAJUSCULE / MINUSCULE / NOMPROPRE — uniformiser la casse",desc:"Mettre un texte en majuscules, minuscules, ou avec uniquement la première lettre en majuscule.",formules:["=MAJUSCULE(A2)   → DUPONT", "=MINUSCULE(A2)   → dupont", "=NOMPROPRE(A2)   → Dupont"],tags:["majuscule","minuscule","nompropre","casse","upper","lower","proper","uniformiser","nettoyer","prénom","nom"],steps:["Créer une colonne temporaire à côté.","Choisir : <code>=NOMPROPRE()</code> pour un prénom, <code>=MAJUSCULE()</code> pour un nom.","Étirer vers le bas.","Copier → Coller en valeurs uniquement → Supprimer l'ancienne colonne."]},{cat:"texte",badge:"Texte & Dates",badgeColor:"coral",title:"DATEVAL — convertir une date texte en vraie date",desc:"Quand une date est stockée comme texte (alignée à gauche), la convertir pour trier ou calculer.",formules:["=DATEVAL([@Date])","=DATEVAL(A2)"],tags:["dateval","datevalue","date texte","convertir date","trier date","date bloquée","date gauche","date format texte"],steps:["Repérer les dates alignées à gauche dans la cellule (signe qu'elles sont en texte).","Créer une colonne <code>Date_OK</code> et taper <code>=DATEVAL([@Date])</code>.","Formater la nouvelle colonne au format Date (Ctrl+Maj+1 puis choisir Date).","Utiliser cette nouvelle colonne pour les tris et calculs."]},{cat:"conditionnel",badge:"Conditionnel",badgeColor:"pink",title:"SI — afficher un résultat selon une condition",desc:"Tester une condition et afficher un résultat différent si elle est vraie ou fausse.",formules:["=SI(condition; valeur_si_vrai; valeur_si_faux)","=SI([@Statut]=\"Cadre\"; [@Salaire]*0.48; [@Salaire]*0.42)","=SI([@Age]>60; \"Proche retraite\"; \"Actif\")"],tags:["si","if","condition","test","logique","cadre","non cadre","comparaison","catégoriser","classer","alerte","vrai","faux"],steps:["Taper <code>=SI(</code> dans la cellule cible.","Argument 1 : la condition, ex : <code>[@Statut]=\"Cadre\"</code> ou <code>[@Salaire]&lt;1800</code>.","Argument 2 : valeur si la condition est VRAIE.","Argument 3 : valeur si la condition est FAUSSE.","On peut imbriquer des SI : <code>=SI(A; X; SI(B; Y; Z))</code>."]},{cat:"conditionnel",badge:"Conditionnel",badgeColor:"pink",title:"Mise en forme conditionnelle — colorer selon une condition",desc:"Colorer automatiquement des cellules selon leur valeur (ex : salaires sous le minimum en rouge).",formules:["Accueil → Mise en forme conditionnelle → Règles de mise en surbrillance","Pour formule perso : MFC → Nouvelle règle → Utiliser une formule → =$Q2<$R2"],tags:["mise en forme conditionnelle","mfc","couleur","colorer","alerte","rouge","minimum","seuil","dépasser","comparer","visuel"],steps:["Sélectionner la plage à colorer (ex : colonne Salaire).","Accueil → Mise en forme conditionnelle → Nouvelle règle.","Choisir 'Utiliser une formule pour déterminer les cellules à mettre en forme'.","Entrer la formule : <code>=$Q2&lt;$R2</code> (le $ fige la colonne, pas la ligne).","Cliquer sur Format → Remplissage rouge, Police blanche.","Valider."]},{cat:"tcd",badge:"TCD & Graphiques",badgeColor:"blue",title:"Créer un Tableau Croisé Dynamique (TCD)",desc:"Résumer et analyser de grandes quantités de données en quelques clics, sans modifier les données d'origine.",formules:["Insertion → Tableau Croisé Dynamique → Nouvelle feuille"],tags:["tcd","tableau croisé","pivot","synthèse","résumé","analyser","regrouper","salarié","ventes","service","ville","masse salariale","créer tcd"],steps:["Cliquer dans le tableau source.","Insertion → Tableau croisé dynamique → choisir 'Nouvelle feuille'.","Dans le volet à droite, glisser les champs : Lignes (catégories), Colonnes (sous-catégories), Valeurs (chiffres), Filtres.","Clic droit sur une valeur → Paramètres du champ → choisir Somme, Moyenne, Nombre...","Pour actualiser après modification des données : clic droit → Actualiser."]},{cat:"tcd",badge:"TCD & Graphiques",badgeColor:"blue",title:"Champ calculé dans un TCD",desc:"Créer une nouvelle colonne calculée directement dans un TCD (ex : masse salariale chargée = salaire + charges).",formules:["Analyse du TCD → Champs, éléments et jeux → Champ calculé","= 'SalaireMensuel' + 'ChargesSociales'"],tags:["champ calculé","tcd","formule tcd","masse salariale","total calculé","coût complet","ajouter colonne tcd","calcul tcd"],steps:["Cliquer dans le TCD.","Aller dans l'onglet 'Analyse du TCD' (ou 'Options' sur Mac).","Champs, éléments et jeux → Champ calculé.","Donner un nom au champ (ex : Masse salariale chargée).","Dans la zone formule, construire le calcul avec les noms de colonnes disponibles.","Valider — le champ apparaît dans le TCD."]},{cat:"tcd",badge:"TCD & Graphiques",badgeColor:"blue",title:"Graphique croisé dynamique",desc:"Créer un graphique lié à un TCD qui se met à jour automatiquement avec les filtres.",formules:["Sélectionner le TCD → Insertion → Graphique croisé dynamique"],tags:["graphique","chart","histogramme","camembert","secteur","visualiser","tcd","graphique dynamique","barres","chart","courbe"],steps:["Cliquer dans le TCD.","Insertion → Graphique croisé dynamique.","Choisir le type : Histogramme groupé (barres), Secteurs (camembert), Courbe...","Le graphique est lié au TCD — il se met à jour quand on change les filtres.","Ajouter un titre, des étiquettes de données (clic droit sur le graphique → Ajouter des étiquettes)."]}];
+
+let activeCat="all",query="";
+
+function score(item,q){
+  if(!q)return 1;
+  const words=q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hay=[item.title,item.desc,...(item.tags||[]),...(item.formules||[])].join(" ").toLowerCase();
+  let s=0;
+  for(const w of words){if(hay.includes(w))s++;}
+  return s;
+}
+
+function render(){
+  const q=query.trim().toLowerCase();
+  let items=DATA.filter(d=>activeCat==="all"||d.cat===activeCat);
+  if(q){items=items.map(d=>({...d,_s:score(d,q)})).filter(d=>d._s>0).sort((a,b)=>b._s-a._s);}
+  const el=document.getElementById("results");
+  if(!items.length){
+    el.innerHTML='<div class="empty"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>Aucun résultat — essaie d\'autres mots clés</div>';
+    return;
+  }
+  el.innerHTML=items.map(d=>{
+    const fmls=d.formules.map(f=>`<div class="formule-block"><div class="formule-label">Formule</div><div class="formule-code">${f}</div></div>`).join("");
+    const stps=d.steps.map((s,j)=>`<div class="step"><div class="step-num">${j+1}</div><div class="step-txt">${s}</div></div>`).join("");
+    return `<div class="card">
+      <div class="card-header">
+        <div class="card-title">${d.title}</div>
+        <span class="badge badge-${d.badgeColor}">${d.badge}</span>
+      </div>
+      <div class="card-desc">${d.desc}</div>
+      ${fmls}
+      <button class="toggle-btn" onclick="toggleSteps(this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        Voir les étapes détaillées
+      </button>
+      <div class="steps">${stps}</div>
+    </div>`;
+  }).join("");
+}
+
+function toggleSteps(btn){
+  const s=btn.nextElementSibling;
+  const open=s.style.display==="block";
+  s.style.display=open?"none":"block";
+  btn.classList.toggle("open",!open);
+  btn.childNodes[2].textContent=open?" Voir les étapes détaillées":" Masquer les étapes";
+}
+
+document.getElementById("q").addEventListener("input",e=>{query=e.target.value;render();});
+document.getElementById("cats").addEventListener("click",e=>{
+  const cat=e.target.dataset.cat;
+  if(!cat)return;
+  activeCat=cat;
+  document.querySelectorAll(".cat").forEach(c=>c.classList.toggle("active",c.dataset.cat===cat));
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
